@@ -67,6 +67,16 @@ Creators post every day but rarely know *why* one video gets 5x the usual views 
 | **Idea generator** | **Model and draft scorer** |
 | ![Ideas](docs/images/dashboard_ideas.png) | ![Model](docs/images/dashboard_model.png) |
 
+### More screenshots
+
+| Single-creator view (Masala Lab) | Formats & timing for one creator |
+|---|---|
+| ![Creator view](docs/images/creator_view.png) | ![Creator timing](docs/images/creator_timing.png) |
+| **Scoring a draft post before publishing** | **Analysing an uploaded YouTube Studio export** |
+| ![Draft scorer](docs/images/draft_scorer.png) | ![Upload](docs/images/upload_csv.png) |
+
+All screenshots are of the app running locally with `streamlit run app/streamlit_app.py`.
+
 ## Quick start
 
 ```bash
@@ -125,7 +135,7 @@ Upload a CSV in the dashboard's sidebar, or pass `--data my_posts.csv` on the co
 | `topic` | no | Guessed from title keywords if missing |
 | `creator`, `niche`, `language`, `thumbnail_has_face` | no | |
 
-YouTube Studio names such as `Video title`, `Video publish time` and `Subscribers` are recognised automatically. See [`data/upload_template.csv`](data/upload_template.csv) for an example.
+YouTube Studio names such as `Video title`, `Video publish time` and `Subscribers` are recognised automatically. See [`data/upload_template.csv`](data/upload_template.csv) for the minimal format, or try uploading [`data/example_youtube_studio_export.csv`](data/example_youtube_studio_export.csv), which uses YouTube Studio column names.
 
 ## About the data
 
@@ -152,7 +162,7 @@ creator-analytics-idea-generator/
 │   ├── report.py                 # static charts + RESULTS.md
 │   └── cli.py                    # command-line interface
 ├── tests/                        # pytest suite
-├── data/                         # sample dataset + upload template
+├── data/                         # sample dataset, upload template, example export
 ├── reports/                      # generated figures and RESULTS.md
 └── docs/images/                  # dashboard screenshots
 ```

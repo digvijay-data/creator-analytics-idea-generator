@@ -166,6 +166,9 @@ with tab_overview:
         use_container_width=True,
         column_config={
             "published_at": st.column_config.DatetimeColumn("Published", format="D MMM YYYY"),
+            "creator": "Creator",
+            "format": "Format",
+            "title": "Title",
             "views": st.column_config.NumberColumn("Views", format="localized"),
             "performance_index": st.column_config.NumberColumn("Index", format="%.2fx"),
             "engagement_rate": st.column_config.NumberColumn("Engagement", format="percent"),
@@ -217,7 +220,7 @@ with tab_content:
         text_auto=".2f",
         aspect="auto",
         title="When to post: median index by day and time (IST)",
-        labels={"color": "Index"},
+        labels={"color": "Index", "x": "", "y": ""},
     )
     st.plotly_chart(style(fig, 380), use_container_width=True)
     slots = analysis.best_posting_slots(view, min_posts=8 if creator != "All creators" else 15)
@@ -342,9 +345,13 @@ with tab_model:
     d1, d2, d3 = st.columns(3)
     title = d1.text_input("Title", "7 high protein breakfast ideas under Rs 100")
     fmt_choice = d2.selectbox("Format", list(FORMAT_LABEL), format_func=FORMAT_LABEL.get)
-    niche = d3.selectbox("Niche", sorted(df["niche"].unique()))
+    niches = sorted(df["niche"].unique())
+    niche = d3.selectbox("Niche", niches, index=niches.index("food") if "food" in niches else 0)
     e1, e2, e3, e4 = st.columns(4)
-    topic = e1.selectbox("Topic", sorted(df.loc[df["niche"] == niche, "topic"].unique()))
+    topic_options = sorted(df.loc[df["niche"] == niche, "topic"].unique())
+    topic = e1.selectbox(
+        "Topic", topic_options, index=topic_options.index("high protein meals") if "high protein meals" in topic_options else 0
+    )
     day = e2.selectbox("Day", ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], index=5)
     hour = e3.slider("Hour (IST)", 0, 23, 19)
     face = e4.checkbox("Face in thumbnail", True)

@@ -80,10 +80,12 @@ def time_slot_performance(df: pd.DataFrame) -> pd.DataFrame:
     return _lift_table(df, "time_slot")
 
 
-def posting_heatmap(df: pd.DataFrame) -> pd.DataFrame:
-    """Median performance index by day of week x 3-hour block."""
+def posting_heatmap(df: pd.DataFrame, min_posts: int = 5) -> pd.DataFrame:
+    """Median performance index by day of week x 3-hour block (cells with < min_posts are left blank)."""
     d = df.assign(hour_block=(df["hour"] // 3) * 3)
     pivot = d.pivot_table(index="day_name", columns="hour_block", values="performance_index", aggfunc="median")
+    counts = d.pivot_table(index="day_name", columns="hour_block", values="performance_index", aggfunc="count")
+    pivot = pivot.where(counts >= min_posts)
     pivot = pivot.reindex([n for n in DAY_NAMES if n in pivot.index])
     pivot.columns = [f"{h:02d}-{h + 2:02d}h" for h in pivot.columns]
     return pivot
