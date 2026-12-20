@@ -1,0 +1,1 @@
+# creator-analytics-idea-generator
