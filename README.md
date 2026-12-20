@@ -7,12 +7,23 @@ A Python analytics project for YouTube and Instagram creators. It cleans post-le
 ![CI](https://github.com/digvijay-data/creator-analytics-idea-generator/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
+[![Live demo](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://creator-analytics-idea-generator.streamlit.app)
 
-![Dashboard overview](docs/images/dashboard_overview.png)
+![Demo](docs/images/demo.gif)
+
+## At a glance
+
+| | |
+|---|---|
+| **Business problem** | Creators and agencies guess what to post next. Raw view counts hide what actually works, so time and money go into content that under-performs. |
+| **How it solves it** | Normalises every post against the creator's own baseline, measures which formats, topics, posting times and title/thumbnail choices lift reach, predicts how a draft will perform, and turns the findings into ranked content ideas. |
+| **Technology** | Python, pandas, scikit-learn (gradient boosting), Streamlit, Plotly, Matplotlib, Anthropic Claude API (optional), pytest, GitHub Actions |
+| **Final output** | An interactive dashboard, a static report with charts ([`reports/RESULTS.md`](reports/RESULTS.md)), a ranked idea list (CSV) and a draft-post scorer |
+| **Run or test it** | [Live demo](https://creator-analytics-idea-generator.streamlit.app), or `pip install -r requirements.txt` then `streamlit run app/streamlit_app.py`. Tests: `pytest -q` |
 
 ---
 
-## The problem
+## Business problem
 
 Creators post every day but rarely know *why* one video gets 5x the usual views and the next one flops. Raw view counts are misleading: a creator's audience grows over time, Shorts naturally get more views than long videos, and one viral post skews every average. This project answers four practical questions:
 
@@ -20,6 +31,37 @@ Creators post every day but rarely know *why* one video gets 5x the usual views 
 2. **In what format?** Shorts and Reels versus long videos, for reach and for follower growth.
 3. **When should I post?** Which day and time give the best results?
 4. **How should I package it?** Does a number in the title, a question, a face on the thumbnail or Hinglish help?
+
+**Who it is for:** individual creators, social media managers and creator agencies who need a repeatable, data-backed content plan instead of guesswork. In a freelance setting, the same pipeline can be pointed at a client's own export to deliver a content audit and a 30-day idea plan.
+
+**Business value:** posting the same amount of content, but choosing formats, slots and packaging the data favours, means more reach per post. In the sample data, moving a post from a weak slot to Saturday evening and using a face thumbnail and a 40 to 65 character title together are each worth a 20 to 47% lift on their own.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[(Post-level CSV<br/>YouTube Studio / Instagram export<br/>or sample dataset)] --> B[data.py<br/>validate, map columns,<br/>feature engineering]
+    B --> C[Performance index<br/>views vs creator's<br/>own rolling median]
+    C --> D[analysis.py<br/>formats, timing heatmap,<br/>packaging lifts, topics,<br/>viral outliers]
+    C --> E[model.py<br/>gradient boosting,<br/>time-based split]
+    D --> F[ideas.py<br/>rules engine]
+    D --> G[ideas.py<br/>Claude engine<br/>optional]
+    F --> H{Score every idea<br/>with the model}
+    G --> H
+    E --> H
+    H --> I[Ranked ideas<br/>with reasons]
+    D --> J[Streamlit dashboard]
+    E --> J
+    I --> J
+    D --> K[report.py<br/>PNG charts + RESULTS.md]
+```
+
+1. **Ingest and validate:** load a CSV, map common export column names, drop broken rows and fill optional fields.
+2. **Normalise:** compute the performance index so that big and small creators, and old and new posts, are compared fairly.
+3. **Analyse:** find which formats, posting slots, topics and title/thumbnail choices lift performance.
+4. **Predict:** train a gradient boosting model on older posts and test it on newer ones.
+5. **Generate ideas:** pick strong and rising topics the creator has not over-used, apply the winning format, slot and title hooks, then score each idea with the model. Claude can write the ideas instead when an API key is set.
+6. **Deliver:** an interactive dashboard, a static report and a downloadable idea list.
 
 ## Key results (sample dataset)
 
@@ -32,6 +74,16 @@ Creators post every day but rarely know *why* one video gets 5x the usual views 
 | **Packaging** | Face in thumbnail **+23%**, a 40 to 65 character title **+20%**, Hinglish **+15%**, a question title **+10%**, a number in the title **+9%** |
 | **Topics** | "AI tools" (2.55x, rising), "AI for students" (2.21x, rising) and "high protein meals" (1.44x, +65% momentum) are the strongest opportunities |
 | **Model** | On the most recent 20% of posts it explains 25% of the variance in log performance (R² 0.25 against 0.00 for the baseline), with a Spearman rank correlation of 0.49 |
+
+### Model performance
+
+| Metric (test set: 615 most recent posts) | Model | Baseline (always predict the median) |
+|---|---:|---:|
+| R² on log performance index | **0.249** | -0.002 |
+| Mean absolute error on index | **0.773** | 0.864 |
+| Spearman rank correlation | **0.494** | n/a |
+
+The most important features are topic and format, followed by time slot (see [`reports/figures/feature_importance.png`](reports/figures/feature_importance.png)).
 
 <table>
 <tr>
@@ -114,6 +166,15 @@ python -m creator_analytics.cli ideas --creator "Byte Bazaar" --llm
 ```
 
 The default model is `claude-opus-5-5`. You can change it with `CREATOR_IDEAS_MODEL`. In the dashboard, the "Use Claude" switch turns on automatically when a key is set.
+
+### Deploy your own live demo (Streamlit Community Cloud, free)
+
+1. Sign in at [share.streamlit.io](https://share.streamlit.io) with GitHub.
+2. Click **Create app**, choose this repository, branch `main`, main file `app/streamlit_app.py`.
+3. Under **Advanced settings**, pick Python 3.12 and set the app URL to `creator-analytics-idea-generator`.
+4. Optional: add `ANTHROPIC_API_KEY = "..."` under **Secrets** to turn on the Claude idea engine.
+
+The app uses the bundled sample dataset, so it works immediately with no setup.
 
 ### Tests
 
