@@ -225,7 +225,11 @@ with tab_content:
     st.plotly_chart(style(fig, 380), use_container_width=True)
     slots = analysis.best_posting_slots(view, min_posts=8 if creator != "All creators" else 15)
     if len(slots):
-        st.success("Best slots: " + " · ".join(f"**{r.slot}** ({r.median_index:.2f}x)" for r in slots.itertuples()))
+        st.success("Best slots: " + " · ".join(f"**{r.slot}** (expect {r.expected_index:.2f}x)" for r in slots.itertuples()))
+        st.caption(
+            "The heatmap shows past medians, and its highest cells are partly luck. The expected value pools all posts "
+            "from the same day and the same time of day, so it is lower and holds up better for new posts."
+        )
 
     lifts = analysis.title_feature_lift(view)
     if len(lifts):
@@ -237,10 +241,14 @@ with tab_content:
             orientation="h",
             title="Packaging & timing lifts",
             text=lifts["lift_pct"].map("{:+.0f}%".format),
-            color_discrete_sequence=[BLUE],
-            labels={"lift_pct": "Change in median index (%)", "feature": ""},
+            error_x=(lifts["high"] - lifts["lift"]) * 100,
+            error_x_minus=(lifts["lift"] - lifts["low"]) * 100,
+            color=lifts["clear"].map({True: "Clear effect", False: "Could be chance"}),
+            color_discrete_map={"Clear effect": BLUE, "Could be chance": "#c3c9d2"},
+            category_orders={"feature": lifts["feature"].tolist()},
+            labels={"lift_pct": "Change in median index (%)", "feature": "", "color": ""},
         )
-        fig.update_yaxes(autorange="reversed")
+        fig.update_traces(textposition="inside", insidetextanchor="start")
         st.plotly_chart(style(fig, 340), use_container_width=True)
 
 # --------------------------------------------------------------------------- #

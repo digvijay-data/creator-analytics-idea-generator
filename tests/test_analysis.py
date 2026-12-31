@@ -1,5 +1,7 @@
 """The synthetic data has known planted effects; the analysis must recover them."""
 
+import numpy as np
+
 from creator_analytics import analysis
 
 
@@ -48,3 +50,36 @@ def test_leaderboard_and_heatmap(df):
 def test_filter_creator(df):
     assert len(analysis.filter_creator(df, "All creators")) == len(df)
     assert set(analysis.filter_creator(df, "Masala Lab")["creator"]) == {"Masala Lab"}
+
+
+def test_no_clear_lift_when_performance_is_random(df):
+    """Shuffling performance removes every real effect, so almost nothing should be called clear."""
+    clear = []
+    for seed in range(6):
+        shuffled = df.assign(performance_index=np.random.default_rng(seed).permutation(df["performance_index"]))
+        clear += analysis.title_feature_lift(shuffled)["clear"].tolist()
+    assert np.mean(clear) <= 0.12
+
+
+def test_planted_effects_are_clear_with_enough_posts(df):
+    lifts = analysis.title_feature_lift(df).set_index("feature")
+    assert lifts.loc["Prime time (18-21h)", "clear"] and lifts.loc["Face in thumbnail", "clear"]
+    assert (lifts["low"] <= lifts["lift"]).all() and (lifts["lift"] <= lifts["high"]).all()
+
+
+def test_slot_estimate_does_not_repeat_a_lucky_cell(df):
+    """One creator, few posts per cell: the highest past median overstates what comes next."""
+    one = analysis.filter_creator(df, "Masala Lab")
+    slots = analysis.best_posting_slots(one, top=1, min_posts=8)
+    assert 1.0 <= slots.loc[0, "expected_index"] < 1.6
+
+
+def test_slot_estimate_is_flat_when_timing_does_not_matter(df):
+    shuffled = df.assign(performance_index=np.random.default_rng(1).permutation(df["performance_index"]))
+    slots = analysis.best_posting_slots(shuffled, top=3)
+    typical = shuffled["performance_index"].median()
+    assert (slots["expected_index"] / typical < 1.1).all()
+
+
+def test_best_slots_with_too_few_posts_is_empty(df):
+    assert analysis.best_posting_slots(df.head(5)).empty

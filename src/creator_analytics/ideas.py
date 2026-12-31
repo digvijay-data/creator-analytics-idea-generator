@@ -209,7 +209,7 @@ def llm_available() -> bool:
 def _llm_prompt(ctx: dict, n: int) -> str:
     topics = ctx["topics"].head(10)[["topic", "median_index", "momentum", "creator_share"]].round(2).to_dict("records")
     formats = ctx["formats"][["format", "median_index", "followers_per_1k"]].round(2).to_dict("records")
-    lifts = ctx["lifts"][["feature", "lift"]].round(2).to_dict("records")
+    lifts = ctx["lifts"][ctx["lifts"]["clear"]][["feature", "lift"]].round(2).to_dict("records")
     return (
         f"You are a content strategist for Indian creators. Creator: {ctx['creator']} (niche: {ctx['niche']}).\n"
         "Analytics from their channel and niche (median_index = views vs a typical post, 1.0 = typical; "

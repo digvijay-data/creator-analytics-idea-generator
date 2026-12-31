@@ -34,7 +34,7 @@ Creators post every day but rarely know *why* one video gets 5x the usual views 
 
 **Who it is for:** individual creators, social media managers and creator agencies who need a repeatable, data-backed content plan instead of guesswork. In a freelance setting, the same pipeline can be pointed at a client's own export to deliver a content audit and a 30-day idea plan.
 
-**Business value:** posting the same amount of content, but choosing formats, slots and packaging the data favours, means more reach per post. In the sample data, moving a post from a weak slot to Saturday evening and using a face thumbnail and a 40 to 65 character title together are each worth a 20 to 47% lift on their own.
+**Business value:** posting the same amount of content, but choosing formats, slots and packaging the data favours, means more reach per post. In the sample data, posting in prime time, using a face on the thumbnail and a 40 to 65 character title are each worth about a 20 to 27% lift on their own.
 
 ## How it works
 
@@ -70,10 +70,23 @@ flowchart LR
 | Insight | Finding |
 |---|---|
 | **Format** | YouTube Shorts (1.27x) and Reels (1.24x) out-reach long videos (0.86x), but long videos gain **3.4x more followers per 1,000 views** |
-| **Timing** | Posting in the evening (18:00 to 21:59 IST) lifts the median performance index by **+27%**. Saturday evening is the best slot (1.47x) |
-| **Packaging** | Face in thumbnail **+23%**, a 40 to 65 character title **+20%**, Hinglish **+15%**, a question title **+10%**, a number in the title **+9%** |
+| **Timing** | Posting in the evening (18:00 to 21:59 IST) lifts the median performance index by **+27%**. Saturday evening is the best slot: expect about **1.21x** from new posts there (past posts: 1.47x) |
+| **Packaging** | Face in thumbnail **+23%**, a 40 to 65 character title **+20%**, Hinglish **+15%**, a number in the title **+9%**. A question title shows +10%, but its 95% range includes zero, so it is marked "could be chance" |
 | **Topics** | "AI tools" (2.55x, rising), "AI for students" (2.21x, rising) and "high protein meals" (1.44x, +65% momentum) are the strongest opportunities |
 | **Model** | On the most recent 20% of posts it explains 25% of the variance in log performance (R² 0.25 against 0.00 for the baseline), with a Spearman rank correlation of 0.49 |
+
+### Advice that holds up on the next posts
+
+A dashboard that shows the best cell of a day-by-hour heatmap mostly shows luck: there are 56 cells, and a single creator has only a few posts in each. I tested this on 197 generated channels. The slot was picked from each creator's first 70% of posts, then checked on their last 30%.
+
+| How the best slot is chosen | What it promises | What later posts got |
+|---|---:|---:|
+| Highest past median (the usual way) | 1.70x | 1.21x |
+| **Day effect + time effect, shrunk by sample size (used here)** | **1.17x** | **1.22x** |
+
+The slots are about equally good. The difference is that the second number is one you can plan with. Reproduce it with `python scripts/check_slots.py`.
+
+Packaging lifts come with a 95% range for the same reason, and any range that includes zero is marked "could be chance". When I shuffled the performance numbers so that nothing had a real effect, only 2 of 105 lifts were called clear.
 
 ### Model performance
 
@@ -99,7 +112,7 @@ The most important features are topic and format, followed by time slot (see [`r
 ## Features
 
 - **Performance index:** each post's views divided by the creator's median over their previous 30 posts. 1.0 means a typical post. This removes audience size and channel growth, so a creator with 7k views and one with 150k can be compared fairly.
-- **Format, timing and packaging analysis:** lift tables, a day-by-hour heatmap and best posting slots.
+- **Format, timing and packaging analysis:** lifts with 95% ranges, a day-by-hour heatmap, and best posting slots with the result to expect from new posts.
 - **Topic opportunity map:** each topic's strength plotted against its momentum (last 6 months versus earlier).
 - **Viral outlier detection:** a Tukey fence on the log performance index.
 - **Performance prediction model:** gradient boosting with a time-based train/test split, so it is always tested on future posts, plus permutation feature importance.
@@ -109,7 +122,7 @@ The most important features are topic and format, followed by time slot (see [`r
   - Ideas from both engines are scored by the prediction model and come with a plain-language explanation.
 - **Draft scorer:** type a title, pick a format, topic and time, and get the expected performance before you post.
 - **Bring your own data:** upload a CSV export. Common YouTube Studio column names are mapped automatically.
-- **Tests and CI:** 22 pytest tests, including checks that the analysis recovers the effects planted in the synthetic data, plus ruff linting on GitHub Actions.
+- **Tests and CI:** 27 pytest tests, including checks that the analysis recovers the effects planted in the synthetic data and finds almost nothing in shuffled data, plus ruff linting on GitHub Actions.
 
 ## Dashboard
 
@@ -153,9 +166,9 @@ python -m creator_analytics.cli ideas --creator "Masala Lab" -n 8 --csv ideas.cs
 Example output:
 
 ```
-1. What happens if you try mutual funds for 30 days?
-   Instagram Reel | post Sat 18:00-21:00 | predicted 2.59x typical
-   Why: 'mutual funds' runs at 1.18x a typical post in finance and is steady (+3% in the last 6 months)...
+1. 7 high protein meals tips nobody tells beginners
+   Instagram Reel | post Wed 18:00-21:00 | predicted 2.52x typical
+   Why: 'high protein meals' runs at 1.44x a typical post in food and is rising (+65% in the last 6 months)...
 ```
 
 ### Optional: ideas from Claude
@@ -179,7 +192,7 @@ The app uses the bundled sample dataset, so it works immediately with no setup.
 ### Tests
 
 ```bash
-pytest -q        # 22 tests, about 5 seconds
+pytest -q        # 27 tests, about 5 seconds
 ```
 
 ## Using your own data

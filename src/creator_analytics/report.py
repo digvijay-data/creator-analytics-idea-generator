@@ -102,8 +102,12 @@ def build_report(df: pd.DataFrame, out_dir: str | Path = "reports", seed: int = 
     # 3. Packaging lifts
     lifts = analysis.title_feature_lift(df)
     fig, ax = plt.subplots(figsize=(8, 3.8))
-    _hbar(ax, lifts["feature"].tolist(), (lifts["lift"] * 100).tolist(), fmt="{:+.0f}%", ref=0)
-    _style(ax, "Packaging and timing choices that lift views", "Change in median performance index when the feature is present")
+    labels = [f"{r.feature}  {r.lift:+.0%}" for r in lifts.itertuples()]   # beside the name, clear of the range lines
+    _hbar(ax, labels, (lifts["lift"] * 100).tolist(), fmt="", ref=0)
+    y = range(len(lifts))
+    spread = [(lifts["lift"] - lifts["low"]) * 100, (lifts["high"] - lifts["lift"]) * 100]
+    ax.errorbar(lifts["lift"] * 100, list(y), xerr=spread, fmt="none", ecolor=INK_2, elinewidth=1.2, capsize=3)
+    _style(ax, "Packaging and timing choices that lift views", "Change in median performance index, with the 95% range")
     paths["lifts"] = _save(fig, fig_dir / "feature_lift.png")
 
     # 4. Topic opportunity map (top topics per niche)
@@ -197,11 +201,16 @@ def _results_markdown(df, fmt, lifts, topics, leaders, rep, ideas) -> str:
         "",
         "## Packaging and timing lifts",
         "",
-        "| Feature | Posts with it | Lift |",
-        "|---|---:|---:|",
-        *[f"| {r.feature} | {r.posts_with} | {r.lift:+.1%} |" for r in lifts.itertuples()],
+        "| Feature | Posts with it | Lift | 95% range | |",
+        "|---|---:|---:|---:|---|",
+        *[
+            f"| {r.feature} | {r.posts_with} | {r.lift:+.1%} | {r.low:+.0%} to {r.high:+.0%} | {'clear' if r.clear else 'could be chance'} |"
+            for r in lifts.itertuples()
+        ],
         "",
-        "Best posting slots: " + ", ".join(f"{r.slot} ({r.median_index:.2f}x)" for r in slots.itertuples()) + ".",
+        "Best posting slots, with the lift to expect from new posts: "
+        + ", ".join(f"{r.slot} ({r.expected_index:.2f}x, past median {r.median_index:.2f}x)" for r in slots.itertuples())
+        + ".",
         "",
         "## Top topics",
         "",

@@ -13,17 +13,17 @@ Dataset: 3,073 posts from 8 creators, Jan 2024 to Dec 2025. 370.8M views in tota
 
 ## Packaging and timing lifts
 
-| Feature | Posts with it | Lift |
-|---|---:|---:|
-| Prime time (18-21h) | 1082 | +26.5% |
-| Face in thumbnail | 1544 | +23.4% |
-| Title 40-65 chars | 1220 | +20.5% |
-| Hinglish | 1429 | +15.1% |
-| Question title | 628 | +9.7% |
-| Number in title | 1262 | +9.1% |
-| Weekend post | 864 | +8.6% |
+| Feature | Posts with it | Lift | 95% range | |
+|---|---:|---:|---:|---|
+| Prime time (18-21h) | 1082 | +26.5% | +18% to +34% | clear |
+| Face in thumbnail | 1544 | +23.4% | +17% to +31% | clear |
+| Title 40-65 chars | 1220 | +20.5% | +13% to +28% | clear |
+| Hinglish | 1429 | +15.1% | +7% to +23% | clear |
+| Question title | 628 | +9.7% | -0% to +19% | could be chance |
+| Number in title | 1262 | +9.1% | +1% to +17% | clear |
+| Weekend post | 864 | +8.6% | +2% to +15% | clear |
 
-Best posting slots: Sat 18:00-21:00 (1.47x), Thu 18:00-21:00 (1.31x), Wed 18:00-21:00 (1.30x).
+Best posting slots, with the lift to expect from new posts: Sat 18:00-21:00 (1.21x, past median 1.47x), Thu 18:00-21:00 (1.19x, past median 1.31x), Fri 18:00-21:00 (1.19x, past median 1.22x).
 
 ## Top topics
 
@@ -67,9 +67,9 @@ Trained on 2,458 posts, tested on the 615 most recent posts (from 2025-08-07).
 
 | Title | Format | Predicted index |
 |---|---|---:|
-| 7 high protein meals tips nobody tells beginners | Instagram Reel | 2.62 |
-| Is high protein meals really worth it in 2026? My honest take? | YouTube Short | 2.43 |
-| 5 street food tips nobody tells beginners | YouTube Short | 2.39 |
-| Street food: the simple step-by-step guide for 2026 | Instagram Reel | 2.37 |
-| 5 budget recipes ideas that actually work in 2026 | YouTube Short | 2.33 |
-| What happens if you try millet recipes for 30 days? | Instagram Reel | 2.32 |
+| 7 high protein meals tips nobody tells beginners | Instagram Reel | 2.52 |
+| Is high protein meals really worth it in 2026? My honest take? | YouTube Short | 2.27 |
+| 5 street food tips nobody tells beginners | YouTube Short | 2.24 |
+| Street food: the simple step-by-step guide for 2026 | Instagram Reel | 2.20 |
+| 5 budget recipes ideas that actually work in 2026 | YouTube Short | 2.19 |
+| What happens if you try millet recipes for 30 days? | Instagram Reel | 2.07 |

@@ -91,20 +91,62 @@ def posting_heatmap(df: pd.DataFrame, min_posts: int = 5) -> pd.DataFrame:
     return pivot
 
 
+def _shrunk_effects(values: pd.Series, groups: pd.Series) -> pd.Series:
+    """Average effect of each group, pulled towards zero when it rests on few or noisy posts.
+
+    Empirical Bayes: the spread between groups that chance alone would give is subtracted first,
+    and what is left decides how far each group's own average is trusted.
+    """
+    g = values.groupby(groups)
+    n, mean = g.size(), g.mean()
+    noise = ((values - groups.map(mean)) ** 2).sum() / max(len(values) - len(n), 1)
+    centre = np.average(mean, weights=n)
+    between = np.average((mean - centre) ** 2, weights=n) - noise * (len(n) - 1) / n.sum()
+    if between <= 0:
+        return mean * 0.0
+    return (mean - centre) * between / (between + noise / n)
+
+
 def best_posting_slots(df: pd.DataFrame, top: int = 3, min_posts: int = 15) -> pd.DataFrame:
-    d = df.assign(hour_block=(df["hour"] // 3) * 3)
+    """Best day and 3-hour block, with an estimate that is meant to hold for the *next* posts.
+
+    The raw median of the best cell is not that: with 56 cells and a few posts in each, the
+    highest one is mostly luck. So the estimate adds a day effect and a time-of-day effect, each
+    learned from all posts sharing it and shrunk towards "no difference".
+    ``median_index`` is the raw past median, ``expected_index`` the estimate used for ranking.
+    """
+    d = df[df["performance_index"] > 0].assign(hour_block=lambda x: (x["hour"] // 3) * 3)
+    if d.empty:
+        return pd.DataFrame(columns=["slot", "posts", "median_index", "expected_index"])
+    log_index = np.log(d["performance_index"])
+    lo, hi = log_index.quantile([0.02, 0.98])   # one viral post should not decide the slot
+    log_index = log_index.clip(lo, hi)
+    day, block = _shrunk_effects(log_index, d["day_name"]), _shrunk_effects(log_index, d["hour_block"])
     g = (
         d.groupby(["day_name", "hour_block"])
         .agg(posts=("post_id", "count"), median_index=("performance_index", "median"))
         .reset_index()
     )
-    g = g[g["posts"] >= min_posts].sort_values("median_index", ascending=False).head(top)
+    centre = np.log(d["performance_index"].median())
+    g["expected_index"] = np.exp(centre + g["day_name"].map(day) + g["hour_block"].map(block))
+    g = g[g["posts"] >= min_posts].sort_values(["expected_index", "posts"], ascending=False).head(top)
+    if g.empty:
+        return pd.DataFrame(columns=["slot", "posts", "median_index", "expected_index"])
     g["slot"] = g["day_name"] + " " + g["hour_block"].map(lambda h: f"{h:02d}:00-{h + 3:02d}:00")
-    return g[["slot", "posts", "median_index"]].reset_index(drop=True)
+    return g[["slot", "posts", "median_index", "expected_index"]].reset_index(drop=True)
+
+
+def _lift_range(with_f: np.ndarray, without_f: np.ndarray, draws: int = 300, seed: int = 0) -> tuple[float, float]:
+    """95% bootstrap range of median(with) / median(without) - 1."""
+    rng = np.random.default_rng(seed)
+    a = np.median(rng.choice(with_f, (draws, len(with_f))), axis=1)
+    b = np.median(rng.choice(without_f, (draws, len(without_f))), axis=1)
+    low, high = np.quantile(a / b - 1, [0.025, 0.975])
+    return float(low), float(high)
 
 
 def title_feature_lift(df: pd.DataFrame) -> pd.DataFrame:
-    """Lift of the median performance index when a title/thumbnail feature is present."""
+    """Lift of the median performance index when a feature is present, with a 95% range."""
     rows = []
     checks = {
         "Number in title": df["title_has_number"],
@@ -119,7 +161,11 @@ def title_feature_lift(df: pd.DataFrame) -> pd.DataFrame:
         mask = mask.fillna(False).astype(bool)
         if mask.sum() < 10 or (~mask).sum() < 10:
             continue
-        with_f, without_f = df.loc[mask, "performance_index"].median(), df.loc[~mask, "performance_index"].median()
+        index = df["performance_index"].dropna()
+        present = mask[index.index]
+        inside, outside = index[present], index[~present]
+        with_f, without_f = inside.median(), outside.median()
+        low, high = _lift_range(inside.to_numpy(), outside.to_numpy())
         rows.append(
             {
                 "feature": name,
@@ -127,6 +173,9 @@ def title_feature_lift(df: pd.DataFrame) -> pd.DataFrame:
                 "median_with": with_f,
                 "median_without": without_f,
                 "lift": with_f / without_f - 1,
+                "low": low,
+                "high": high,
+                "clear": low > 0 or high < 0,   # the whole range is on one side of zero
             }
         )
     return pd.DataFrame(rows).sort_values("lift", ascending=False).reset_index(drop=True)

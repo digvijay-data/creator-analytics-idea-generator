@@ -1,0 +1,16 @@
+{
+  "channel_sets": 25,
+  "typical_post": 1.0,
+  "raw": {
+    "channels": 197,
+    "promised_index": 1.7,
+    "later_index": 1.21,
+    "later_posts": 779
+  },
+  "estimate": {
+    "channels": 197,
+    "promised_index": 1.17,
+    "later_index": 1.22,
+    "later_posts": 829
+  }
+}
