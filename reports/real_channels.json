@@ -1,0 +1,96 @@
+{
+  "channels": 300,
+  "videos": 75708,
+  "from": "2006-04-22",
+  "to": "2019-10-05",
+  "lifts": [
+    {
+      "feature": "Question title",
+      "posts_with": 1656,
+      "median_with": 1.02,
+      "median_without": 0.977,
+      "lift": 0.044,
+      "low": 0.011,
+      "high": 0.108,
+      "clear": true
+    },
+    {
+      "feature": "Weekend post",
+      "posts_with": 19828,
+      "median_with": 0.993,
+      "median_without": 0.972,
+      "lift": 0.021,
+      "low": 0.002,
+      "high": 0.035,
+      "clear": true
+    },
+    {
+      "feature": "Title 40-65 chars",
+      "posts_with": 32520,
+      "median_with": 0.987,
+      "median_without": 0.971,
+      "lift": 0.016,
+      "low": 0.003,
+      "high": 0.031,
+      "clear": true
+    },
+    {
+      "feature": "Number in title",
+      "posts_with": 34589,
+      "median_with": 0.981,
+      "median_without": 0.974,
+      "lift": 0.007,
+      "low": -0.008,
+      "high": 0.022,
+      "clear": false
+    }
+  ],
+  "best_day": {
+    "raw": {
+      "channels": 295,
+      "promised": 1.457,
+      "later": 1.023
+    },
+    "estimate": {
+      "channels": 294,
+      "promised": 1.056,
+      "later": 1.03
+    }
+  },
+  "model": {
+    "r2": 0.236,
+    "baseline_r2": -0.0,
+    "mae_index": 2.472,
+    "baseline_mae_index": 2.559,
+    "spearman": 0.42,
+    "top_fifth_index": 1.693,
+    "other_index": 0.854,
+    "n_test": 15141,
+    "importance": [
+      {
+        "feature": "similar_titles",
+        "importance": 0.2258
+      },
+      {
+        "feature": "recent_form",
+        "importance": 0.0445
+      },
+      {
+        "feature": "strongest_word",
+        "importance": 0.0307
+      },
+      {
+        "feature": "niche",
+        "importance": 0.0023
+      },
+      {
+        "feature": "topic",
+        "importance": 0.0009
+      },
+      {
+        "feature": "title_has_number",
+        "importance": 0.0006
+      }
+    ]
+  }
+}

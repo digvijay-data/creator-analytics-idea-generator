@@ -83,3 +83,10 @@ def test_slot_estimate_is_flat_when_timing_does_not_matter(df):
 
 def test_best_slots_with_too_few_posts_is_empty(df):
     assert analysis.best_posting_slots(df.head(5)).empty
+
+
+def test_dates_without_times_give_days_not_midnight(df):
+    dates_only = df.assign(published_at=df["published_at"].dt.normalize(), hour=0, time_slot="Late night (0-6)")
+    slots = analysis.best_posting_slots(dates_only)
+    assert set(slots["slot"]) <= {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
+    assert "Prime time (18-21h)" not in set(analysis.title_feature_lift(dates_only)["feature"])

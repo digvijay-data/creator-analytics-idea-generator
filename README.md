@@ -63,6 +63,25 @@ flowchart LR
 5. **Generate ideas:** pick strong and rising topics the creator has not over-used, apply the winning format, slot and title hooks, then score each idea with the model. Claude can write the ideas instead when an API key is set.
 6. **Deliver:** an interactive dashboard, a static report and a downloadable idea list.
 
+## Tested on 300 real YouTube channels
+
+The sample data below is generated, with effects I planted, so good scores on it prove only that the code works. I therefore ran the same analysis on **75,708 videos from 300 real channels** in the [YouNiverse](https://zenodo.org/record/4650046) research dataset (Ribeiro & West, CC BY 4.0). It changed the project.
+
+| On real channels | What I found |
+|---|---|
+| **Title tricks** | Small. A question title goes with +4% views, a 40 to 65 character title with +2%, a number with nothing clear |
+| **Best weekday** | The usual method promises **+46%**; later videos on that day got **+2%**. The estimate used here promises +6%, and they got +3% |
+| **First version of the prediction model** | Useless: R² -0.01, rank correlation 0.07 |
+| **Current model** | R² **0.24**, rank correlation **0.42**. The fifth of new videos it rates highest got a median **1.69x** of the channel's usual views, the rest 0.85x |
+
+What fixed the model is the creator's own history: a title that shares words with their earlier hits tends to do well again ([`history.py`](src/creator_analytics/history.py)). I developed this on 279 other channels; the table shows the 300 that were kept apart for testing. The split is by time, so the model only ever predicts later videos.
+
+**Limits:** the videos are in English, from 2006 to 2019, so before Shorts. The dataset has dates but no times, thumbnails or follower counts, so posting hours and faces on thumbnails are still tested only on generated data. The model is good for ranking ideas, not for forecasting exact views: a few viral videos keep its average error close to the baseline (2.47 against 2.56). These are links between title and views, not proof that changing a title causes more views.
+
+Pick **Real YouTube channels** in the dashboard's sidebar to explore 8 of them. To reproduce the table, follow the steps at the top of [`evaluate_real_channels.py`](scripts/evaluate_real_channels.py) (120 MB download, about 30 seconds to run). Output: [`reports/real_channels.json`](reports/real_channels.json).
+
+![Model tab on real YouTube channels](docs/images/real_channels_model.png)
+
 ## Key results (sample dataset)
 
 > These figures come from the bundled synthetic dataset of 3,073 posts by 8 creators (Jan 2024 to Dec 2025). Full tables are in [`reports/RESULTS.md`](reports/RESULTS.md).
@@ -73,7 +92,7 @@ flowchart LR
 | **Timing** | Posting in the evening (18:00 to 21:59 IST) lifts the median performance index by **+27%**. Saturday evening is the best slot: expect about **1.21x** from new posts there (past posts: 1.47x) |
 | **Packaging** | Face in thumbnail **+23%**, a 40 to 65 character title **+20%**, Hinglish **+15%**, a number in the title **+9%**. A question title shows +10%, but its 95% range includes zero, so it is marked "could be chance" |
 | **Topics** | "AI tools" (2.55x, rising), "AI for students" (2.21x, rising) and "high protein meals" (1.44x, +65% momentum) are the strongest opportunities |
-| **Model** | On the most recent 20% of posts it explains 25% of the variance in log performance (R² 0.25 against 0.00 for the baseline), with a Spearman rank correlation of 0.49 |
+| **Model** | On the most recent 20% of posts it explains 25% of the variance in log performance (R² 0.25 against 0.00 for the baseline), with a Spearman rank correlation of 0.50 |
 
 ### Advice that holds up on the next posts
 
@@ -92,11 +111,11 @@ Packaging lifts come with a 95% range for the same reason, and any range that in
 
 | Metric (test set: 615 most recent posts) | Model | Baseline (always predict the median) |
 |---|---:|---:|
-| R² on log performance index | **0.249** | -0.002 |
+| R² on log performance index | **0.252** | -0.002 |
 | Mean absolute error on index | **0.773** | 0.864 |
-| Spearman rank correlation | **0.494** | n/a |
+| Spearman rank correlation | **0.500** | n/a |
 
-The most important features are topic and format, followed by time slot (see [`reports/figures/feature_importance.png`](reports/figures/feature_importance.png)).
+On this generated data the most important features are format and topic. On real channels it is the creator's own history (see [`reports/figures/feature_importance.png`](reports/figures/feature_importance.png)).
 
 <table>
 <tr>
@@ -122,7 +141,7 @@ The most important features are topic and format, followed by time slot (see [`r
   - Ideas from both engines are scored by the prediction model and come with a plain-language explanation.
 - **Draft scorer:** type a title, pick a format, topic and time, and get the expected performance before you post.
 - **Bring your own data:** upload a CSV export. Common YouTube Studio column names are mapped automatically.
-- **Tests and CI:** 27 pytest tests, including checks that the analysis recovers the effects planted in the synthetic data and finds almost nothing in shuffled data, plus ruff linting on GitHub Actions.
+- **Tests and CI:** 33 pytest tests, including checks that the analysis recovers the effects planted in the synthetic data and finds almost nothing in shuffled data, plus ruff linting on GitHub Actions.
 
 ## Dashboard
 
@@ -166,8 +185,8 @@ python -m creator_analytics.cli ideas --creator "Masala Lab" -n 8 --csv ideas.cs
 Example output:
 
 ```
-1. 7 high protein meals tips nobody tells beginners
-   Instagram Reel | post Wed 18:00-21:00 | predicted 2.52x typical
+1. High protein meals: the simple step-by-step guide for 2026
+   YouTube Short | post Wed 18:00-21:00 | predicted 2.85x typical
    Why: 'high protein meals' runs at 1.44x a typical post in food and is rising (+65% in the last 6 months)...
 ```
 
@@ -192,7 +211,7 @@ The app uses the bundled sample dataset, so it works immediately with no setup.
 ### Tests
 
 ```bash
-pytest -q        # 27 tests, about 5 seconds
+pytest -q        # 33 tests, about 10 seconds
 ```
 
 ## Using your own data
@@ -213,7 +232,7 @@ YouTube Studio names such as `Video title`, `Video publish time` and `Subscriber
 
 ## About the data
 
-Real per-post analytics are private to each channel, so the project ships with a **documented synthetic dataset** generated by [`synthetic.py`](src/creator_analytics/synthetic.py). It contains 8 fictional Indian creators across food, tech, finance, fitness, education and travel. It models:
+Real per-post analytics are private to each channel, so next to the real channels above, which lack posting times and follower counts, the project ships with a **documented synthetic dataset** generated by [`synthetic.py`](src/creator_analytics/synthetic.py). It contains 8 fictional Indian creators across food, tech, finance, fitness, education and travel. It models:
 
 - audience growth for each creator and different posting frequencies
 - format effects, prime-time and weekend lifts, and packaging effects (number, question, face, Hinglish, title length)
@@ -231,12 +250,14 @@ creator-analytics-idea-generator/
 │   ├── synthetic.py              # documented synthetic data generator
 │   ├── data.py                   # loading, validation, feature engineering
 │   ├── analysis.py               # KPIs, lifts, heatmap, topics, outliers
+│   ├── history.py                # how a creator's earlier titles did
 │   ├── model.py                  # performance prediction model
 │   ├── ideas.py                  # rules engine + optional Claude engine
 │   ├── report.py                 # static charts + RESULTS.md
 │   └── cli.py                    # command-line interface
 ├── tests/                        # pytest suite
-├── data/                         # sample dataset, upload template, example export
+├── scripts/                      # checks on real channels and on slot advice
+├── data/                         # sample dataset, 8 real channels, upload template, example export
 ├── reports/                      # generated figures and RESULTS.md
 └── docs/images/                  # dashboard screenshots
 ```
@@ -253,4 +274,4 @@ Python · pandas · NumPy · scikit-learn · Streamlit · Plotly · Matplotlib �
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+Code: MIT, see [LICENSE](LICENSE). `data/real_youtube_sample.csv` is a selection from YouNiverse by Manoel Horta Ribeiro and Robert West, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with fewer columns and channel ids replaced by numbers.

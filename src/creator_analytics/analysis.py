@@ -91,6 +91,11 @@ def posting_heatmap(df: pd.DataFrame, min_posts: int = 5) -> pd.DataFrame:
     return pivot
 
 
+def has_time_of_day(df: pd.DataFrame) -> bool:
+    """YouTube Studio exports only dates, which pandas reads as midnight. That is not a posting time."""
+    return bool((df["published_at"] != df["published_at"].dt.normalize()).any())
+
+
 def _shrunk_effects(values: pd.Series, groups: pd.Series) -> pd.Series:
     """Average effect of each group, pulled towards zero when it rests on few or noisy posts.
 
@@ -132,7 +137,9 @@ def best_posting_slots(df: pd.DataFrame, top: int = 3, min_posts: int = 15) -> p
     g = g[g["posts"] >= min_posts].sort_values(["expected_index", "posts"], ascending=False).head(top)
     if g.empty:
         return pd.DataFrame(columns=["slot", "posts", "median_index", "expected_index"])
-    g["slot"] = g["day_name"] + " " + g["hour_block"].map(lambda h: f"{h:02d}:00-{h + 3:02d}:00")
+    g["slot"] = g["day_name"]
+    if has_time_of_day(d):
+        g["slot"] += " " + g["hour_block"].map(lambda h: f"{h:02d}:00-{h + 3:02d}:00")
     return g[["slot", "posts", "median_index", "expected_index"]].reset_index(drop=True)
 
 
@@ -157,6 +164,8 @@ def title_feature_lift(df: pd.DataFrame) -> pd.DataFrame:
         "Weekend post": df["is_weekend"],
         "Prime time (18-21h)": df["time_slot"] == "Prime time (18-21)",
     }
+    if not has_time_of_day(df):
+        del checks["Prime time (18-21h)"]
     for name, mask in checks.items():
         mask = mask.fillna(False).astype(bool)
         if mask.sum() < 10 or (~mask).sum() < 10:

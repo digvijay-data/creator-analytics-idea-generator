@@ -59,17 +59,17 @@ Trained on 2,458 posts, tested on the 615 most recent posts (from 2025-08-07).
 
 | Metric | Model | Baseline (median) |
 |---|---:|---:|
-| R² on log index | 0.249 | -0.002 |
+| R² on log index | 0.252 | -0.002 |
 | MAE on index | 0.773 | 0.864 |
-| Spearman rank correlation | 0.494 | - |
+| Spearman rank correlation | 0.500 | - |
 
 ## Sample ideas (rules engine, Masala Lab)
 
 | Title | Format | Predicted index |
 |---|---|---:|
-| 7 high protein meals tips nobody tells beginners | Instagram Reel | 2.52 |
-| Is high protein meals really worth it in 2026? My honest take? | YouTube Short | 2.27 |
-| 5 street food tips nobody tells beginners | YouTube Short | 2.24 |
-| Street food: the simple step-by-step guide for 2026 | Instagram Reel | 2.20 |
-| 5 budget recipes ideas that actually work in 2026 | YouTube Short | 2.19 |
-| What happens if you try millet recipes for 30 days? | Instagram Reel | 2.07 |
+| High protein meals: the simple step-by-step guide for 2026 | YouTube Short | 2.85 |
+| Why is everyone suddenly talking about high protein meals? | Instagram Reel | 2.80 |
+| 5 street food tips nobody tells beginners | YouTube Short | 2.31 |
+| Street food: the simple step-by-step guide for 2026 | Instagram Reel | 2.23 |
+| 5 budget recipes ideas that actually work in 2026 | Instagram Reel | 2.11 |
+| What happens if you try festive sweets for 30 days? | Instagram Reel | 2.10 |

@@ -20,6 +20,7 @@ from creator_analytics.synthetic import generate  # noqa: E402
 
 BLUE, ORANGE, GREY = "#257de0", "#f47230", "#666666"
 SAMPLE = ROOT / "data" / "creator_posts.csv"
+REAL_SAMPLE = ROOT / "data" / "real_youtube_sample.csv"
 
 st.set_page_config(page_title="Creator Analytics + Idea Generator", page_icon="📈", layout="wide")
 
@@ -60,8 +61,9 @@ def style(fig, height=360):
 # --------------------------------------------------------------------------- #
 # Sidebar
 # --------------------------------------------------------------------------- #
+REAL = "Real YouTube channels (8)"
 st.sidebar.title("📈 Creator Analytics")
-source = st.sidebar.radio("Data", ["Sample dataset (8 creators)", "Upload my CSV"])
+source = st.sidebar.radio("Data", ["Sample dataset (8 creators)", REAL, "Upload my CSV"])
 if source == "Upload my CSV":
     st.sidebar.caption(
         f"Required columns: {', '.join(REQUIRED_COLUMNS)}. Optional: creator, format, topic, "
@@ -77,6 +79,13 @@ if source == "Upload my CSV":
         st.error(str(e))
         st.stop()
     data_key = f"upload-{hash(up.getvalue())}"
+elif source == REAL:
+    st.sidebar.caption(
+        "Videos from 2006 to 2019, channel names left out. YouNiverse dataset (Ribeiro & West, 2021), CC BY 4.0. "
+        "It has dates without times, and no thumbnails or follower counts."
+    )
+    df = load_upload(REAL_SAMPLE.read_bytes())
+    data_key = "real"
 else:
     df = load_sample()
     data_key = "sample"
@@ -207,12 +216,17 @@ with tab_content:
             text=fmt["followers_per_1k"].map("{:.1f}".format),
             labels={"followers_per_1k": "Followers gained per 1,000 views", "label": ""},
         )
-        st.plotly_chart(style(fig, 300), use_container_width=True)
-    st.caption(
-        "Shorts and Reels win on reach; long videos convert viewers into followers far better. "
-        "Use short-form for discovery and long-form for growth."
-    )
+        if view["followers_gained"].any():
+            st.plotly_chart(style(fig, 300), use_container_width=True)
+        else:
+            st.info("This data has no follower counts, so follower growth by format cannot be shown.")
+    if source.startswith("Sample"):
+        st.caption(
+            "Shorts and Reels win on reach; long videos convert viewers into followers far better. "
+            "Use short-form for discovery and long-form for growth."
+        )
 
+    timed = analysis.has_time_of_day(view)
     heat = analysis.posting_heatmap(view)
     fig = px.imshow(
         heat,
@@ -222,13 +236,16 @@ with tab_content:
         title="When to post: median index by day and time (IST)",
         labels={"color": "Index", "x": "", "y": ""},
     )
-    st.plotly_chart(style(fig, 380), use_container_width=True)
+    if timed:
+        st.plotly_chart(style(fig, 380), use_container_width=True)
+    else:
+        st.info("These posts have a date but no time of day, so only weekdays can be compared.")
     slots = analysis.best_posting_slots(view, min_posts=8 if creator != "All creators" else 15)
     if len(slots):
-        st.success("Best slots: " + " · ".join(f"**{r.slot}** (expect {r.expected_index:.2f}x)" for r in slots.itertuples()))
+        st.success("Best slots: " if timed else "Best days: " + " · ".join(f"**{r.slot}** (expect {r.expected_index:.2f}x)" for r in slots.itertuples()))
         st.caption(
-            "The heatmap shows past medians, and its highest cells are partly luck. The expected value pools all posts "
-            "from the same day and the same time of day, so it is lower and holds up better for new posts."
+            "The best past result is partly luck. The expected value pools all posts from the same day and the same "
+            "time of day and is pulled towards 1.0 when there is little evidence, so it holds up better for new posts."
         )
 
     lifts = analysis.title_feature_lift(view)
@@ -330,7 +347,7 @@ with tab_model:
     c = st.columns(4)
     c[0].metric("R² (log index)", f"{rep.r2:.3f}", f"baseline {rep.baseline_r2:.3f}", delta_color="off")
     c[1].metric("MAE (index)", f"{rep.mae_index:.3f}", f"baseline {rep.baseline_mae_index:.3f}", delta_color="off")
-    c[2].metric("Spearman", f"{rep.spearman:.3f}")
+    c[2].metric("Top-rated fifth of posts", f"{rep.top_fifth_index:.2f}x", f"others {rep.other_index:.2f}x", delta_color="off")
     c[3].metric("Train / test posts", f"{rep.n_train:,} / {rep.n_test:,}")
     st.caption(
         f"Time-based split: the model is tested on posts published from {rep.test_start} onward, "
@@ -377,6 +394,9 @@ with tab_model:
             }
         ],
         niche,
+        creator,
     )
     score = float(model.predict_index(draft)[0])
     st.metric("Expected performance", f"{score:.2f}x a typical post")
+    if creator == "All creators":
+        st.caption("Pick a creator in the sidebar to also compare the title with that creator's past posts.")

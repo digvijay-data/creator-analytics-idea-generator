@@ -79,7 +79,7 @@ def _fit_title(title: str) -> str:
     return title if len(title) <= 70 else title[:67].rstrip() + "..."
 
 
-def _draft_frame(rows: list[dict], niche: str) -> pd.DataFrame:
+def _draft_frame(rows: list[dict], niche: str, creator: str = "draft") -> pd.DataFrame:
     """Turn draft ideas into the feature frame the model expects."""
     base = pd.Timestamp("2026-01-05")  # a Monday
     recs = []
@@ -88,7 +88,7 @@ def _draft_frame(rows: list[dict], niche: str) -> pd.DataFrame:
         recs.append(
             {
                 "post_id": "draft",
-                "creator": "draft",
+                "creator": creator,
                 "niche": niche,
                 "format": r["format"],
                 "topic": r["topic"],
@@ -112,6 +112,8 @@ def _best_slot(df: pd.DataFrame) -> tuple[int, int, str]:
     if slots.empty:
         return 2, 19, "Wed 18:00-21:00"
     label = slots.iloc[0]["slot"]
+    if " " not in label:   # dates without times: recommend the day only
+        return DAY_NAMES.index(label), 0, label
     day, hours = label.split(" ")
     return DAY_NAMES.index(day), int(hours[:2]) + 1, label
 
@@ -170,7 +172,7 @@ def rule_based_ideas(ctx: dict, model: PerformanceModel, n: int = 10, seed: int 
                         "topic_index": t["median_index"],
                     }
                 )
-    feats = _draft_frame(drafts, ctx["niche"])
+    feats = _draft_frame(drafts, ctx["niche"], ctx["creator"])
     scores = model.predict_index(feats)
 
     ideas, seen, titles = [], set(), set()
@@ -258,7 +260,7 @@ def llm_ideas(ctx: dict, model: PerformanceModel, n: int = 10, llm_model: str | 
         }
         for it in items
     ]
-    scores = model.predict_index(_draft_frame(drafts, ctx["niche"]))
+    scores = model.predict_index(_draft_frame(drafts, ctx["niche"], ctx["creator"]))
     ideas = [
         Idea(
             d["title"],
